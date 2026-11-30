@@ -26,7 +26,7 @@ router = APIRouter(
     prefix="/api/diaries",
     tags=["diaries"],
 )
-DIARY_COLUMNS = "id,diary_date,content,created_at,updated_at"
+DIARY_COLUMNS = "id,diary_date,content,reflection,created_at,updated_at"
 
 async def load_diary_context(
     diary_date: date,
@@ -53,6 +53,7 @@ async def load_diary_context(
                 "started_at": stay["started_at"],
                 "ended_at": stay["ended_at"],
                 "duration_minutes": stay["duration_minutes"],
+                "confirmed_activity": stay.get("confirmed_activity"),
             }
             for stay, place in zip(stays, places)
         ],
@@ -104,6 +105,11 @@ async def generate_diary(
         else:
             uncertain_points.append(f"체류 장소 미확인 · {label or '주소 미확인'}")
         facts.append(f"{label or '장소 미확인 위치'}에서 {stay['duration_minutes']:g}분 체류")
+        if stay.get("confirmed_activity"):
+            facts.append(
+                f"사용자 확인 활동 · {stay['started_at']}~{stay['ended_at']} · "
+                f"{stay['confirmed_activity']}"
+            )
     current = context["current_location"]
     if current:
         if current["place_inferred"]:
@@ -148,11 +154,19 @@ async def generate_diary(
     
 class DiaryContent(BaseModel):
     content: str = Field(min_length=1, max_length=20000)
+    reflection: str = Field(default="", max_length=200)
 
     @field_validator("content", mode="before")
     @classmethod
     def trim_content(cls, value):
         return value.strip() if isinstance(value, str) else value
+
+    @field_validator("reflection", mode="before")
+    @classmethod
+    def trim_reflection(cls, value):
+        if isinstance(value, str):
+            return " ".join(value.splitlines()).strip()
+        return value
 
 
 class DiaryCreate(DiaryContent):
@@ -175,10 +189,12 @@ async def create_diary(
         "user_id": user_id,
         "diary_date": payload.diary_date.isoformat(),
         "content": payload.content,
+        "reflection": payload.reflection,
     })
-    result = await to_thread(query.execute)
-    return result.data[0]
 
+    result = await to_thread(query.execute)
+
+    return result.data[0]
 
 @router.get("", response_model=list[DiaryResponse])
 async def list_diaries(
@@ -223,20 +239,31 @@ async def update_diary(
     payload: DiaryContent,
     user_id: str = Depends(require_user_id),
 ):
+    updates = {
+        "content": payload.content,
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+    # 구버전 앱이 본문만 수정하면 기존 한줄평은 유지합니다.
+    if "reflection" in payload.model_fields_set:
+        updates["reflection"] = payload.reflection
+
     query = (
         supabase.table("diaries")
-        .update({
-            "content": payload.content,
-            "updated_at": datetime.now(timezone.utc).isoformat(),
-        })
+        .update(updates)
         .eq("user_id", user_id)
         .eq("id", str(diary_id))
     )
-    result = await to_thread(query.execute)
-    if not result.data:
-        raise HTTPException(status_code=404, detail="일기를 찾을 수 없습니다.")
-    return result.data[0]
 
+    result = await to_thread(query.execute)
+
+    if not result.data:
+        raise HTTPException(
+            status_code=404,
+            detail="일기를 찾을 수 없습니다.",
+        )
+
+    return result.data[0]
 
 @router.delete("/{diary_id}", status_code=204, response_class=Response)
 async def delete_diary(

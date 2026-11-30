@@ -16,6 +16,7 @@ export interface TimelineEvent {
   place: Place | null;
   placeCategory: string | null;
   activity: Activity | null;
+  activityCandidates?: Activity[];
   confidence: number | null;
   status: TimelineEventStatus;
   userConfirmed: boolean;

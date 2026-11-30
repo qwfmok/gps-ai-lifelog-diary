@@ -13,10 +13,10 @@ export default function ActivityConfirmation({
   onClose,
   onConfirm,
 }: ActivityConfirmationProps) {
-  const { status, candidates, retry } = useActivityCandidates(event.id);
+  const { status, candidates, retry } = useActivityCandidates(event);
   const [selectedCandidate, setSelectedCandidate] = useState<Activity | null>(null);
   const [isCustom, setIsCustom] = useState(false);
-  const [customActivity, setCustomActivity] = useState('');
+  const [customActivity, setCustomActivity] = useState(event.activity?.name ?? '');
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -143,6 +143,10 @@ export default function ActivityConfirmation({
 
         <div className="activity-dialog__body">
           <section aria-labelledby="activity-candidates-title">
+            <p className="activity-dialog__message">
+              장소의 용도에서 추천한 후보입니다. 실제 활동을 선택하거나 직접 입력해 주세요.
+              {event.userConfirmed && ` 현재 저장된 활동: ${event.activity?.name ?? ''}`}
+            </p>
             <div className="activity-dialog__section-heading">
               <h3 id="activity-candidates-title">추천 활동</h3>
               {status === 'loading' && <span>불러오는 중</span>}
@@ -250,7 +254,7 @@ export default function ActivityConfirmation({
             onClick={() => void handleConfirm()}
             type="button"
           >
-            {isSaving ? '저장 중...' : '확인'}
+            {isSaving ? '저장 중...' : '활동 저장'}
           </button>
         </footer>
       </div>

@@ -7,6 +7,13 @@ export interface TimelineApiItem {
   duration_minutes: number;
   point_count: number;
   address: string | null;
+  confirmed_activity?: string | null;
+
+  activity_candidates?: Array<{
+    name: string;
+    confidence: number;
+    source: string;
+  }>;
 }
 
 export interface TimelineApiNote {

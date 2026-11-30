@@ -1,5 +1,6 @@
 import type { Diary } from '../../types';
 import { formatKoreanDate } from '../../utils/date';
+import DiaryReflectionField from './DiaryReflectionField';
 
 interface DiaryEditorProps {
   diary: Diary;
@@ -10,6 +11,8 @@ interface DiaryEditorProps {
   onChange: (content: string) => void;
   onCancel: () => void;
   onSave: () => void;
+  reflection: string;
+  onReflectionChange: (value: string) => void;
 }
 
 export default function DiaryEditor({
@@ -21,6 +24,8 @@ export default function DiaryEditor({
   onChange,
   onCancel,
   onSave,
+  reflection,
+  onReflectionChange,
 }: DiaryEditorProps) {
   const date = new Date(`${diary.date}T12:00:00`);
 
@@ -41,6 +46,11 @@ export default function DiaryEditor({
           value={content}
         />
       </div>
+      <DiaryReflectionField
+        value={reflection}
+        disabled={isSaving}
+        onChange={onReflectionChange}
+      />
       {validationError && <p className="diary-editor__error" role="alert">{validationError}</p>}
       {saveError && <p className="diary-editor__error" role="alert">{saveError}</p>}
       <div className="diary-editor__actions">

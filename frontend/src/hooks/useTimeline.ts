@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Activity, TimelineEvent, TimelineLoadStatus } from '../types';
-import { services } from '../services';
+import { services, timelineDataSource } from '../services';
 import { TimelineApiError } from '../services/timeline/TimelineApiService';
 
 interface TimelineState {
@@ -27,8 +27,28 @@ export function useTimeline(date: string): UseTimelineResult {
     setAttempt((currentAttempt) => currentAttempt + 1);
   }, []);
 
-  const confirmActivity = useCallback(async (eventId: string, activity: Activity) => {
-    const updatedEvent = await services.activity.confirmActivity(eventId, activity);
+  const confirmActivity = useCallback(async (
+    eventId: string,
+    activity: Activity,
+  ) => {
+    let updatedEvent: TimelineEvent;
+
+    if (timelineDataSource === 'mock') {
+      updatedEvent = await services.activity.confirmActivity(
+        eventId,
+        activity,
+      );
+    } else {
+      if (!services.timelineData.confirmActivity) {
+        throw new Error('활동 저장 API가 연결되지 않았습니다.');
+      }
+
+      updatedEvent = await services.timelineData.confirmActivity(
+        date,
+        eventId,
+        activity,
+      );
+    }
 
     setState((currentState) => ({
       ...currentState,
@@ -40,7 +60,7 @@ export function useTimeline(date: string): UseTimelineResult {
     }));
 
     return updatedEvent;
-  }, []);
+  }, [date]);
 
   const addNote = useCallback(async (eventId: string, note: string) => {
     const updatedEvent = await services.timelineData.addNote(date, eventId, note);

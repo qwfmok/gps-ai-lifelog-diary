@@ -34,7 +34,7 @@ export default function LocationDayDeletePanel({
     if (!date || deletingRef.current) return;
 
     const confirmed = window.confirm(
-      `${date}의 서버 위치·방문 기록과 Timeline 기억을 삭제할까요?\n\n`
+      `${date}의 서버 위치·방문 기록과 Timeline 기억·확인한 활동을 삭제할까요?\n\n`
       + '한국시간 기준이며, 저장된 일기는 유지됩니다.\n'
       + '위치 자동 기록은 중지됩니다. 삭제한 데이터는 복구할 수 없습니다.',
     );
@@ -61,7 +61,7 @@ export default function LocationDayDeletePanel({
         `${result.date} 삭제 완료: `
         + `위치 ${result.deleted_locations}개, `
         + `방문 ${result.deleted_visits}개, `
-        + `기억 ${result.deleted_notes}개. `
+        + `기억 ${result.deleted_notes}개, 활동 ${result.deleted_activities}개. `
         + '저장된 일기는 유지됩니다.',
       );
 
@@ -93,7 +93,7 @@ export default function LocationDayDeletePanel({
 
       <p id="location-day-delete-description">
         선택한 날짜의 GPS·CSV 위치, 가져온 방문 기록과
-        Timeline 기억을 삭제합니다. 저장된 일기는 유지됩니다.
+        Timeline 기억과 확인한 활동을 삭제합니다. 저장된 일기는 유지됩니다.
         날짜는 한국시간 기준입니다.
       </p>
 

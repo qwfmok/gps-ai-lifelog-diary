@@ -22,3 +22,4 @@ class StayPointResponse(BaseModel):
     place_category_code: str | None = None
     place_distance_meters: int | None = None
     activity_candidates: list[ActivityCandidate] = Field(default_factory=list)
+    confirmed_activity: str | None = None

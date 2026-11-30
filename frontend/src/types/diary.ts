@@ -11,4 +11,5 @@ export interface Diary {
   emotion?: string;
   keywords?: string[];
   places?: Place[];
+  reflection?: string;
 }

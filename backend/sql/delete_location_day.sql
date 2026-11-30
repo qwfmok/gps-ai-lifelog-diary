@@ -15,6 +15,7 @@ declare
     location_count bigint;
     visit_count bigint;
     note_count bigint;
+    activity_count bigint;
 begin
     if p_user_id is null or p_date is null then
         raise exception 'user_id and date are required';
@@ -22,6 +23,10 @@ begin
 
     day_start := p_date::timestamp at time zone 'Asia/Seoul';
     day_end := (p_date + 1)::timestamp at time zone 'Asia/Seoul';
+
+    delete from public.timeline_activities
+    where user_id = p_user_id and activity_date = p_date;
+    get diagnostics activity_count = row_count;
 
     delete from public.timeline_notes
     where user_id = p_user_id
@@ -47,7 +52,8 @@ begin
     return jsonb_build_object(
         'deleted_locations', location_count,
         'deleted_visits', visit_count,
-        'deleted_notes', note_count
+        'deleted_notes', note_count,
+        'deleted_activities', activity_count
     );
 end;
 $$;
