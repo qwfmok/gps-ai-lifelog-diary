@@ -49,11 +49,14 @@ export class MockDiaryService implements DiaryService {
     return diary ? structuredClone(diary) : null;
   }
 
-  async createDiary(diary: Pick<Diary, 'date' | 'content'>): Promise<Diary> {
+async createDiary(
+  diary: Pick<Diary, 'date' | 'content' | 'reflection'>,
+): Promise<Diary> {
     const newDiary: Diary = {
       id: `diary-${Date.now()}`,
       date: diary.date,
       content: diary.content,
+      reflection: diary.reflection ?? '',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -74,7 +77,11 @@ export class MockDiaryService implements DiaryService {
     return structuredClone(savedDiary);
   }
 
-  async updateDiary(id: string, content: string): Promise<Diary> {
+async updateDiary(
+  id: string,
+  content: string,
+  reflection?: string,
+): Promise<Diary> {
     const diary = this.diaries.find((candidate) => candidate.id === id);
 
     if (!diary) {
@@ -82,6 +89,9 @@ export class MockDiaryService implements DiaryService {
     }
 
     diary.content = content;
+    if (reflection !== undefined) {
+      diary.reflection = reflection;
+    }
     diary.updatedAt = new Date().toISOString();
     return structuredClone(diary);
   }

@@ -42,7 +42,7 @@ export default function SettingsPage() {
     } else if (settings.permissionStatus === 'GRANTED') {
       void settings.toggleTracking();
     } else if (settings.permissionStatus === 'DENIED') {
-      setPermissionNotice('위치 기록을 켜려면 위치 사용을 허용해 주세요. 브라우저 설정에서 권한을 변경할 수 있습니다.');
+      setPermissionNotice('위치 기록을 켜려면 위치 사용을 허용해 주세요. 기기 또는 브라우저 설정에서 권한을 변경할 수 있습니다.');
     } else {
       setPermissionNotice('현재 환경에서는 위치 기록을 사용할 수 없습니다. 직접 기록 기능은 계속 이용할 수 있습니다.');
     }
@@ -104,24 +104,19 @@ export default function SettingsPage() {
       <section className="settings-section" aria-labelledby="settings-location-title">
         <div className="settings-section__heading">
           <p className="page-eyebrow">LOCATION</p>
-          <h2 id="settings-location-title">위치 및 기록</h2>
-          <p>하루의 이동과 체류지를 기록하는 방식을 관리합니다.</p>
+          <h2 id="settings-location-title">위치 기록</h2>
         </div>
 
         <div className="settings-card">
           <div className="settings-card__row">
             <div className="settings-card__copy">
-              <h3>위치 기록</h3>
-              <p>위치 기록을 사용하면 하루의 이동과 체류지를 자동으로 정리할 수 있습니다.</p>
-              <p className="settings-state" role="status">
-                현재 상태: <strong>{settings.isLoading ? '불러오는 중' : settings.trackingEnabled ? '켜짐' : '꺼짐'}</strong>
-              </p>
+              <h3>자동 위치 기록</h3>
             </div>
             <button
               aria-checked={settings.trackingEnabled}
               aria-label="위치 기록"
               className={`settings-toggle${settings.trackingEnabled ? ' settings-toggle--on' : ''}`}
-              disabled={settings.isLoading || settings.isCheckingPermission || settings.isUpdatingTracking}
+              disabled={settings.isCheckingPermission || settings.isUpdatingTracking}
               onClick={handleTrackingToggle}
               role="switch"
               type="button"
@@ -130,16 +125,16 @@ export default function SettingsPage() {
               <span className="settings-toggle__text">{settings.isUpdatingTracking ? '변경 중' : settings.trackingEnabled ? '켜짐' : '꺼짐'}</span>
             </button>
           </div>
-          <p className="settings-card__note">위치 기록은 앱이 활성화되어 있을 때 작동합니다. 앱이 종료되거나 백그라운드로 이동하면 추적이 중단될 수 있으며, 백그라운드 추적은 지원하지 않습니다.</p>
+          <p className="settings-card__note">앱을 사용 중일 때 위치를 기록합니다. 백그라운드 기록은 지원하지 않습니다.</p>
           <p className="settings-state" role="status" aria-live="polite">
-            서버 저장: <strong>{settings.locationSaveStatus === 'SAVING' ? '저장 중'
+            최근 위치 저장: <strong>{settings.locationSaveStatus === 'SAVING' ? '저장 중'
               : settings.locationSaveStatus === 'SUCCESS' ? '최근 저장 성공'
                 : settings.locationSaveStatus === 'ERROR' ? '저장 실패' : '대기 중'}</strong>
             {settings.lastLocationSavedAt && ` · ${new Date(settings.lastLocationSavedAt).toLocaleTimeString()}`}
           </p>
           {settings.locationSaveError && <p className="diary-editor__error" role="alert">{settings.locationSaveError}</p>}
           <p className="settings-state" role="status" aria-live="polite">
-            오늘 서버 위치 기록: <strong>{settings.locationQueryStatus === 'LOADING' ? '조회 중'
+            오늘 저장된 위치: <strong>{settings.locationQueryStatus === 'LOADING' ? '조회 중'
               : settings.locationQueryStatus === 'SUCCESS' ? `${settings.locationCount ?? 0}개`
                 : settings.locationQueryStatus === 'ERROR' ? '조회 실패' : '대기 중'}</strong>
           </p>
@@ -171,7 +166,7 @@ export default function SettingsPage() {
         <div className="settings-card settings-card--current-location">
           <div className="settings-card__copy">
             <h3>현재 위치</h3>
-            <p>현재 위치는 버튼을 눌렀을 때 확인합니다. 위치 추적은 앱이 활성화되어 있을 때 작동합니다.</p>
+            <p>현재 좌표와 정확도를 확인할 수 있습니다.</p>
             {settings.locationStatus === 'LOADING' && <p className="settings-location__state" role="status">현재 위치를 확인하고 있습니다.</p>}
             {settings.locationStatus === 'SUCCESS' && !settings.trackingEnabled && <p className="settings-location__state" role="status">현재 위치를 확인했습니다.</p>}
             {settings.trackingEnabled && <p className="settings-location__state" role="status">현재 앱에서 위치를 확인하고 있습니다.</p>}
@@ -194,30 +189,24 @@ export default function SettingsPage() {
           </button>
         </div>
 
-        <div className="settings-card settings-card--danger">
-          <div className="settings-card__copy">
-            <h3>앱 내 위치 상태 초기화</h3>
-            <p>위치 추적을 중지하고 이 앱의 임시 위치 기록과 현재 위치 상태를 지웁니다. Backend에 저장된 위치 기록과 Timeline 기억은 삭제되지 않으며, 작성한 일기는 유지됩니다.</p>
-          </div>
-          <button className="settings-danger-button" onClick={() => settings.requestDelete('location')} type="button">앱 내 위치 상태 초기화</button>
-        </div>
-
-        <div className="settings-card">
-          <LocationImportPanel />
-        </div>
-
-        <div className="settings-card settings-card--danger">
-          <LocationDayDeletePanel
-            onDeleted={settings.refreshLocationCount}
-          />
-        </div>
+        <details className="settings-card">
+          <summary>위치 상태 초기화</summary>
+          <p>위치 기록을 중지하고 이 기기의 임시 위치 상태를 지웁니다. 서버 기록과 일기는 유지됩니다.</p>
+          <button
+            className="settings-secondary-button"
+            disabled={settings.isDeleting || settings.isUpdatingTracking}
+            onClick={() => settings.requestDelete('location')}
+            type="button"
+          >
+            기기 내 위치 상태 초기화
+          </button>
+        </details>
       </section>
 
       <section className="settings-section" aria-labelledby="settings-data-title">
         <div className="settings-section__heading">
           <p className="page-eyebrow">YOUR RECORDS</p>
-          <h2 id="settings-data-title">데이터 관리</h2>
-          <p>저장한 일기와 기록을 확인하거나 삭제할 수 있습니다.</p>
+          <h2 id="settings-data-title">기록 관리</h2>
         </div>
 
         <div className="settings-card">
@@ -228,21 +217,30 @@ export default function SettingsPage() {
           <Link className="settings-secondary-button" to="/history">지난 기록 보기</Link>
         </div>
 
-        <div className="settings-card settings-card--danger">
-          <div className="settings-card__copy">
-            <h3>모든 일기 삭제</h3>
-            <p>저장한 일기를 모두 삭제합니다. 위치 기반 기록은 유지됩니다.</p>
-          </div>
-          <button className="settings-danger-button" onClick={() => settings.requestDelete('diaries')} type="button">모든 일기 삭제</button>
-        </div>
+        <details className="settings-card">
+          <summary>위치 파일 가져오기</summary>
+          <LocationImportPanel />
+        </details>
 
-        <div className="settings-card settings-card--danger settings-card--all-data">
-          <div className="settings-card__copy">
-            <h3>앱 내 위치 상태와 모든 일기 삭제</h3>
-            <p>위치 추적을 중지하고 앱의 임시 위치 상태와 저장된 일기를 삭제합니다. 서버 위치 기록과 Timeline 기억은 삭제되지 않습니다.</p>
-          </div>
-          <button className="settings-danger-button" onClick={() => settings.requestDelete('all')} type="button">위치 상태와 일기 삭제</button>
-        </div>
+        <details className="settings-card settings-card--danger">
+          <summary>서버 위치·기억 삭제</summary>
+          <LocationDayDeletePanel
+            onDeleted={settings.refreshLocationCount}
+          />
+        </details>
+
+        <details className="settings-card settings-card--danger">
+          <summary>모든 일기 삭제</summary>
+          <p>현재 계정의 저장된 일기를 모두 삭제합니다. 서버 위치와 Timeline 기억은 유지됩니다.</p>
+          <button
+            className="settings-danger-button"
+            disabled={settings.isDeleting}
+            onClick={() => settings.requestDelete('diaries')}
+            type="button"
+          >
+            모든 일기 삭제
+          </button>
+        </details>
       </section>
 
       <section className="settings-section" aria-labelledby="settings-privacy-title">
@@ -252,13 +250,12 @@ export default function SettingsPage() {
         </div>
         <div className="settings-privacy-card">
           <p>이 서비스는 하루의 라이프로그를 만들기 위해 위치 정보와 사용자가 입력한 기억 및 일기 데이터를 활용합니다.</p>
-          <h3>위치정보 사용 목적</h3>
           <ul>
-            <li>위치 추적 중 수신한 좌표를 설정된 Backend에 저장합니다.</li>
-            <li>시간과 장소를 바탕으로 하루 Timeline을 구성합니다.</li>
-            <li>체류 장소와 시간을 바탕으로 하루의 흐름을 구성합니다.</li>
+            <li>위치와 시간을 서버에 저장해 체류지와 Timeline을 구성합니다.</li>
+            <li>음성 전사와 일기 생성에 필요한 데이터를 외부 AI 서비스로 전송합니다.</li>
+            <li>좌표로 추정한 장소와 활동 후보는 실제와 다를 수 있습니다.</li>
           </ul>
-          <p>앱 내 위치 상태 초기화는 이 앱의 임시 상태만 지웁니다. 서버 위치 기록과 Timeline 기억은 ‘날짜별 서버 위치 기록 삭제’에서 삭제할 수 있습니다. 저장된 일기는 별도로 삭제할 수 있습니다.</p>
+          <p>위치 기록을 꺼도 이미 저장된 데이터는 유지됩니다. 기록 관리에서 서버 위치·기억 또는 일기를 삭제할 수 있습니다.</p>
         </div>
       </section>
 

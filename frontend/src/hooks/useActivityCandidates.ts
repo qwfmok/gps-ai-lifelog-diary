@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Activity } from '../types';
-import { services } from '../services';
+import type { Activity, TimelineEvent } from '../types';
+import { services, timelineDataSource } from '../services';
 
 type CandidateLoadStatus = 'loading' | 'success' | 'empty' | 'error';
 
@@ -13,7 +13,9 @@ interface UseActivityCandidatesResult extends CandidateState {
   retry: () => void;
 }
 
-export function useActivityCandidates(eventId: string): UseActivityCandidatesResult {
+export function useActivityCandidates(
+  event: TimelineEvent,
+): UseActivityCandidatesResult {
   const [state, setState] = useState<CandidateState>({
     status: 'loading',
     candidates: [],
@@ -21,18 +23,24 @@ export function useActivityCandidates(eventId: string): UseActivityCandidatesRes
   const [attempt, setAttempt] = useState(0);
 
   const retry = useCallback(() => {
-    setAttempt((currentAttempt) => currentAttempt + 1);
+    setAttempt((current) => current + 1);
   }, []);
 
   useEffect(() => {
-    let isCurrentRequest = true;
+    let active = true;
 
-    setState({ status: 'loading', candidates: [] });
+    setState({
+      status: 'loading',
+      candidates: [],
+    });
 
-    services.activity
-      .getActivityCandidates(eventId)
+    const request = timelineDataSource === 'mock'
+      ? services.activity.getActivityCandidates(event.id)
+      : Promise.resolve(event.activityCandidates ?? []);
+
+    request
       .then((candidates) => {
-        if (!isCurrentRequest) return;
+        if (!active) return;
 
         setState({
           status: candidates.length > 0 ? 'success' : 'empty',
@@ -40,15 +48,21 @@ export function useActivityCandidates(eventId: string): UseActivityCandidatesRes
         });
       })
       .catch(() => {
-        if (!isCurrentRequest) return;
+        if (!active) return;
 
-        setState({ status: 'error', candidates: [] });
+        setState({
+          status: 'error',
+          candidates: [],
+        });
       });
 
     return () => {
-      isCurrentRequest = false;
+      active = false;
     };
-  }, [attempt, eventId]);
+  }, [attempt, event]);
 
-  return { ...state, retry };
+  return {
+    ...state,
+    retry,
+  };
 }

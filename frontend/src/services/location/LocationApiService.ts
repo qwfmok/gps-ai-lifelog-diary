@@ -19,6 +19,7 @@ export interface LocationDayDeleteResponse {
   deleted_locations: number;
   deleted_visits: number;
   deleted_notes: number;
+  deleted_activities: number;
 }
 
 export interface ImportedStayResponse {
@@ -188,6 +189,7 @@ export class LocationApiService {
       deleted_locations: Number(result.deleted_locations),
       deleted_visits: Number(result.deleted_visits),
       deleted_notes: Number(result.deleted_notes),
+      deleted_activities: Number('deleted_activities' in result ? result.deleted_activities : 0),
     };
   }
   

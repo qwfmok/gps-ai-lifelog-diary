@@ -97,6 +97,8 @@ export default function DiaryDetailPage() {
           onChange={editor.updateDraft}
           onCancel={editor.cancelEditing}
           onSave={() => { void editor.save(); }}
+          reflection={editor.draftReflection}
+          onReflectionChange={editor.updateReflection}
         />
       ) : (
         <>
@@ -111,7 +113,29 @@ export default function DiaryDetailPage() {
               {diary.places?.map((place) => <span key={place.id}>{place.name}</span>)}
             </section>
           )}
+                    {diary.reflection && (
+            <section
+              className="diary-detail__timeline"
+              aria-labelledby="diary-reflection-title"
+            >
+              <div className="diary-detail__section-heading">
+                <p className="page-eyebrow">REFLECTION</p>
+                <h2 id="diary-reflection-title">
+                  오늘의 한줄평
+                </h2>
+              </div>
 
+              <p
+                style={{
+                  lineHeight: 1.8,
+                  overflowWrap: 'anywhere',
+                }}
+              >
+                {diary.reflection}
+              </p>
+            </section>
+          )}
+          
           <DiaryTimelineSummary
             events={timeline}
             loading={timelineLoading}

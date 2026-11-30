@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import type { TimelineEvent } from '../../types';
+import type { Activity, TimelineEvent } from '../../types';
 import { AuthenticatedRequestError, authenticatedFetch } from '../auth/authenticatedFetch';
 import type { TimelineDataService } from './TimelineDataService';
 import type { TimelineApiItem, TimelineApiNote } from './TimelineApiTypes';
@@ -40,6 +40,84 @@ export class TimelineApiService implements TimelineDataService {
     const events = items.map((item) => mapTimelineApiItem(item, date, notes));
     this.eventsByDate.set(date, events);
     return structuredClone(events);
+  }
+  async confirmActivity(
+    date: string,
+    eventId: string,
+    activity: Activity,
+  ): Promise<TimelineEvent> {
+    this.validateDate(date);
+
+    const name = activity.name.trim();
+
+    if (!name || Array.from(name).length > 100) {
+      throw new TimelineApiError(
+        'VALIDATION',
+        '활동은 1~100자로 입력해 주세요.',
+      );
+    }
+
+    const events = this.eventsByDate.get(date)
+      ?? await this.getTimelineByDate(date);
+
+    const event = events.find((item) => item.id === eventId);
+
+    if (!event) {
+      throw new TimelineApiError(
+        'VALIDATION',
+        '체류 기록을 찾지 못했습니다. 새로고침해 주세요.',
+      );
+    }
+
+    const response = await this.request(
+      this.buildApiUrl(
+        `/api/timeline/activities/${encodeURIComponent(eventId)}`,
+      ),
+      {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          date,
+          activity_name: name,
+        }),
+      },
+    );
+
+    const saved: unknown = await this.readJson(response);
+
+    if (
+      !isRecord(saved)
+      || saved.anchor_location_id !== eventId
+      || typeof saved.activity_name !== 'string'
+    ) {
+      throw new TimelineApiError(
+        'PROTOCOL',
+        '활동 저장 결과를 확인하지 못했습니다. 새로고침해 주세요.',
+      );
+    }
+
+    const updated: TimelineEvent = {
+      ...event,
+      activity: {
+        id: `confirmed-${eventId}`,
+        name: saved.activity_name,
+        category: '사용자 확인',
+        source: 'USER',
+        confidence: 1,
+      },
+      confidence: null,
+      status: 'CONFIRMED',
+      userConfirmed: true,
+    };
+
+    this.eventsByDate.set(
+      date,
+      events.map((item) => item.id === eventId ? updated : item),
+    );
+
+    return structuredClone(updated);
   }
 
   async addNote(date: string, eventId: string, note: string): Promise<TimelineEvent> {
@@ -174,7 +252,28 @@ function isTimelineApiItem(value: unknown): value is TimelineApiItem {
     && isTimestamp(value.ended_at)
     && typeof value.duration_minutes === 'number' && Number.isFinite(value.duration_minutes) && value.duration_minutes >= 0
     && Number.isInteger(value.point_count) && Number(value.point_count) >= 0
-    && (value.address === null || typeof value.address === 'string');
+    && (value.address === null || typeof value.address === 'string')
+    && (
+      value.confirmed_activity === undefined
+      || value.confirmed_activity === null
+      || typeof value.confirmed_activity === 'string'
+    )
+    && (
+      value.activity_candidates === undefined
+      || (
+        Array.isArray(value.activity_candidates)
+        && value.activity_candidates.every(
+          (candidate: unknown) =>
+            isRecord(candidate)
+            && typeof candidate.name === 'string'
+            && typeof candidate.source === 'string'
+            && typeof candidate.confidence === 'number'
+            && Number.isFinite(candidate.confidence)
+            && candidate.confidence >= 0
+            && candidate.confidence <= 1,
+        )
+      )
+    );
 }
 
 function isTimelineApiNote(value: unknown): value is TimelineApiNote {

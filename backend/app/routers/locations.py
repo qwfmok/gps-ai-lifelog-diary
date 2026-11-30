@@ -162,6 +162,7 @@ class LocationDayDeleteResponse(BaseModel):
     deleted_locations: int
     deleted_visits: int
     deleted_notes: int
+    deleted_activities: int = 0
 
 
 @router.delete("", response_model=LocationDayDeleteResponse)

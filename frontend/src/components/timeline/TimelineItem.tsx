@@ -81,14 +81,14 @@ export default function TimelineItem({ event, onConfirmActivity, onAddMemory }: 
         )}
 
         <div className="timeline-card__actions">
-          {event.status === 'UNCERTAIN' && (
+          {(timelineDataSource !== 'mock' || event.status === 'UNCERTAIN') && (
             <button
               className="timeline-confirm-button"
               onClick={() => onConfirmActivity(event)}
               type="button"
               aria-haspopup="dialog"
             >
-              활동 확인하기
+              {event.userConfirmed ? '활동 수정' : '활동 선택'}
             </button>
           )}
           {event.note && timelineDataSource !== 'mock' ? (

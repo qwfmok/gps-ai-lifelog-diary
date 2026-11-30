@@ -104,3 +104,61 @@ async def get_timeline_notes(
     user_id: str = Depends(require_user_id),
 ):
     return await load_timeline_notes(target_date, user_id)
+
+class TimelineActivitySave(BaseModel):
+    target_date: date = Field(alias="date")
+    activity_name: str = Field(min_length=1, max_length=100)
+
+    @field_validator("activity_name", mode="before")
+    @classmethod
+    def trim_activity(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+
+class TimelineActivityResponse(BaseModel):
+    anchor_location_id: UUID
+    activity_name: str
+
+
+@router.put(
+    "/activities/{anchor_location_id}",
+    response_model=TimelineActivityResponse,
+)
+async def save_timeline_activity(
+    anchor_location_id: UUID,
+    payload: TimelineActivitySave,
+    user_id: str = Depends(require_user_id),
+):
+    stays = await build_daily_stays(payload.target_date, user_id)
+    anchor = str(anchor_location_id)
+
+    if not any(
+        str(stay.get("anchor_location_id")) == anchor
+        for stay in stays
+    ):
+        raise HTTPException(
+            status_code=404,
+            detail="본인의 체류 기록을 찾을 수 없습니다.",
+        )
+
+    query = (
+        supabase
+        .table("timeline_activities")
+        .upsert(
+            {
+                "user_id": user_id,
+                "activity_date": payload.target_date.isoformat(),
+                "anchor_location_id": anchor,
+                "activity_name": payload.activity_name,
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+            },
+            on_conflict="user_id,activity_date,anchor_location_id",
+        )
+    )
+
+    await to_thread(query.execute)
+
+    return {
+        "anchor_location_id": anchor,
+        "activity_name": payload.activity_name,
+    }

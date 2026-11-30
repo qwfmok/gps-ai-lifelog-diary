@@ -10,7 +10,7 @@ from app.schemas.stay_point import StayPointResponse
 from app.services.campus_places import resolve_campus_place
 from app.services.place_inference import enrich_stays_with_places
 from app.services.stay_points import detect_stay_points
-
+from app.services.activity_confirmation import attach_activity_confirmations
 
 router = APIRouter(prefix="/api/stay-points", tags=["stay-points"])
 
@@ -126,7 +126,11 @@ async def build_daily_stays(
         if campus_place is not None:
             stay["address"] = campus_place
 
-    return enriched_stays
+    return await attach_activity_confirmations(
+        enriched_stays,
+        user_id,
+        target_date,
+    )
 
 
 @router.get("", response_model=list[StayPointResponse])

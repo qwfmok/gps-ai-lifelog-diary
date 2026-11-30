@@ -32,10 +32,29 @@ export function mapTimelineApiItem(
       longitude: item.longitude,
     },
     placeCategory: null,
-    activity: null,
+    activity: item.confirmed_activity
+      ? {
+          id: `confirmed-${item.id}`,
+          name: item.confirmed_activity,
+          category: '사용자 확인',
+          source: 'USER',
+          confidence: 1,
+        }
+      : null,
+
+    activityCandidates: (item.activity_candidates ?? []).map(
+      (candidate, index) => ({
+        id: `candidate-${item.id}-${index}`,
+        name: candidate.name,
+        category: '장소 기반 추천',
+        source: 'INFERRED',
+        confidence: candidate.confidence,
+      }),
+    ),
+
     confidence: null,
-    status: 'LOCATION',
-    userConfirmed: false,
+    status: item.confirmed_activity ? 'CONFIRMED' : 'UNCERTAIN',
+    userConfirmed: Boolean(item.confirmed_activity),
     note: noteText || null,
     emotion: null,
     durationMinutes: item.duration_minutes,
