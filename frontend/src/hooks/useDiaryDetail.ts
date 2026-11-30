@@ -38,7 +38,7 @@ export function useDiaryDetail(diaryId: string | undefined) {
       }
       setDiary(result);
       setStatus('success');
-      return services.timeline.getTimeline(result.date)
+      return services.timelineData.getTimelineByDate(result.date)
         .then((events) => { if (active) setTimeline(events); })
         .catch(() => { if (active) setTimeline([]); })
         .finally(() => { if (active) setTimelineLoading(false); });

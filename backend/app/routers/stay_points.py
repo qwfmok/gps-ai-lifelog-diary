@@ -10,7 +10,7 @@ from app.db.supabase import supabase
 from app.schemas.stay_point import StayPointResponse
 from app.services.geocoding import reverse_geocode
 from app.services.stay_points import detect_stay_points
-
+from app.services.campus_places import resolve_campus_place
 
 router = APIRouter(prefix="/api/stay-points", tags=["stay-points"])
 
@@ -54,7 +54,17 @@ async def build_daily_stays(target_date: date, user_id: str):
     stays = detect_stay_points(locations)
 
     for stay in stays:
-        stay["address"] = None
+        campus_place = resolve_campus_place(
+            latitude=stay["latitude"],
+            longitude=stay["longitude"],
+        )
+
+        stay["address"] = campus_place
+
+        # 교내 건물로 판정되면 Kakao 주소 조회는 생략합니다.
+        if campus_place is not None:
+            continue
+
         try:
             stay["address"] = await reverse_geocode(
                 latitude=stay["latitude"],

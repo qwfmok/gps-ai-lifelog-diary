@@ -1,6 +1,8 @@
 from math import atan2, cos, radians, sin, sqrt
 from datetime import datetime
+from pydantic import TypeAdapter
 
+datetime_adapter = TypeAdapter(datetime)
 def distance_meters(
     latitude1: float,
     longitude1: float,
@@ -38,9 +40,7 @@ def detect_stay_points(
         recorded_at = point["recorded_at"]
 
         if isinstance(recorded_at, str):
-            recorded_at = datetime.fromisoformat(
-                recorded_at.replace("Z", "+00:00")
-            )
+            recorded_at = datetime_adapter.validate_python(recorded_at)
 
         if recorded_at.tzinfo is None:
             raise ValueError("recorded_at에는 시간대가 필요합니다.")

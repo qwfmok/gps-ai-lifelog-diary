@@ -84,7 +84,7 @@ export function useDiaryEditor(
 
   const save = useCallback(async () => {
     if (!diary || isSavingRef.current) return;
-    const content = draftContent.trim();
+    const content = (isEditing ? draftContent : diary.content).trim();
     if (!content) {
       setValidationError('일기 내용을 입력해 주세요.');
       return;
@@ -115,7 +115,7 @@ export function useDiaryEditor(
       isSavingRef.current = false;
       setIsSaving(false);
     }
-  }, [diary, draftContent, isSaved, onDiarySaved]);
+  }, [diary, draftContent, isEditing, isSaved, onDiarySaved]);
 
   const requestDelete = useCallback(() => {
     setDeleteError(null);

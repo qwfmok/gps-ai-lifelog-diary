@@ -58,6 +58,13 @@ jobs:
       - name: Build web app
         run: npm run build
         working-directory: frontend
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_TIMELINE_SOURCE: api
+          VITE_STT_SOURCE: api
+          VITE_DIARY_SOURCE: api
 
       - name: Sync web assets to Android
         run: npx cap sync android

@@ -186,16 +186,39 @@ export default function DiaryGenerator({
         />
       )}
 
-      {diary && !editor.isEditing && (status === 'GENERATED' || status === 'ERROR') && (
-        <DiaryPreview
-          diary={diary}
-          isDraftOnly={isApiSource && !editor.isSaved}
-          isSaved={editor.isSaved}
-          saveNotice={editor.saveNotice}
-          onEdit={editor.startEditing}
-          onRegenerate={requestGeneration}
-          onDelete={editor.requestDelete}
-        />
+            {diary && !editor.isEditing && (status === 'GENERATED' || status === 'ERROR') && (
+        <div aria-busy={editor.isSaving}>
+          <fieldset
+            disabled={editor.isSaving}
+            style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
+          >
+            <DiaryPreview
+              diary={diary}
+              isDraftOnly={isApiSource && !editor.isSaved}
+              isSaved={editor.isSaved}
+              saveNotice={editor.saveNotice}
+              onEdit={editor.startEditing}
+              onRegenerate={requestGeneration}
+              onDelete={editor.requestDelete}
+            />
+
+            {!editor.isSaved && (
+              <button
+                className="diary-generator__primary"
+                onClick={() => void editor.save()}
+                type="button"
+              >
+                {editor.isSaving ? '저장 중...' : '이 초안 그대로 저장'}
+              </button>
+            )}
+          </fieldset>
+
+          {(editor.saveError || editor.validationError) && (
+            <p role="alert">
+              {editor.saveError ?? editor.validationError}
+            </p>
+          )}
+        </div>
       )}
 
       {editor.isDeleteDialogOpen && (
