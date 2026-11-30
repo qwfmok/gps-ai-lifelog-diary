@@ -12,7 +12,7 @@ from app.services.geocoding import reverse_geocode
 from app.services.location_import import parse_location_file
 from app.services.place_inference import enrich_stays_with_places
 from app.services.stay_points import detect_stay_points
-
+from app.services.campus_places import resolve_campus_place
 
 router = APIRouter(
     prefix="/api/locations",
@@ -87,7 +87,22 @@ async def import_locations(
         if isinstance(stay["started_at"], str)
         else stay["started_at"]
     ))
-    await enrich_stays_with_places(stays)
+    stays = await enrich_stays_with_places(stays)
+
+    for stay in stays:
+        campus_place = resolve_campus_place(
+            latitude=stay["latitude"],
+            longitude=stay["longitude"],
+        )
+
+        if campus_place is not None:
+            stay["place_name"] = campus_place
+            stay["address"] = campus_place
+
+            # 주변 카페·관광지에서 나온 잘못된 분류와 행동 후보 제거
+            stay["place_category"] = None
+            stay["place_distance_meters"] = None
+            stay["activity_candidates"] = []
 
     return {
         "imported_count": len(imported.points),
@@ -141,3 +156,36 @@ def get_locations(
     )
 
     return result.data
+
+class LocationDayDeleteResponse(BaseModel):
+    date: date
+    deleted_locations: int
+    deleted_visits: int
+    deleted_notes: int
+
+
+@router.delete("", response_model=LocationDayDeleteResponse)
+async def delete_location_day(
+    target_date: date = Query(..., alias="date"),
+    confirm: bool = Query(False),
+    user_id: str = Depends(require_user_id),
+):
+    if not confirm:
+        raise HTTPException(
+            status_code=400,
+            detail="삭제하려면 confirm=true가 필요합니다.",
+        )
+
+    query = supabase.rpc(
+        "delete_location_day",
+        {
+            "p_user_id": user_id,
+            "p_date": target_date.isoformat(),
+        },
+    )
+    result = await to_thread(query.execute)
+
+    return {
+        "date": target_date,
+        **result.data,
+    }

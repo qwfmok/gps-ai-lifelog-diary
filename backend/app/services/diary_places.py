@@ -3,7 +3,7 @@ import logging
 
 from openai import AsyncOpenAI, OpenAIError
 from pydantic import BaseModel
-
+from app.services.campus_places import resolve_campus_place
 
 logger = logging.getLogger(__name__)
 
@@ -20,14 +20,26 @@ class PlaceSelections(BaseModel):
 async def resolve_diary_places(
     observations: list[dict], *, api_key: str | None, model: str | None
 ) -> list[dict]:
-    places = [
-        {
-            "place_name": observation.get("source_place_name"),
-            "address": observation.get("observed_address"),
-            "place_inferred": False,
-        }
-        for observation in observations
-    ]
+    places = []
+
+    for observation in observations:
+        campus_place = resolve_campus_place(
+            latitude=observation["latitude"],
+            longitude=observation["longitude"],
+        )
+
+        places.append({
+            "place_name": (
+                campus_place
+                or observation.get("source_place_name")
+            ),
+            "address": (
+                campus_place
+                or observation.get("observed_address")
+                or observation.get("address")
+            ),
+            "place_inferred": campus_place is not None,
+        })
     candidates_by_index = {
         index: observation["nearby_places"]
         for index, observation in enumerate(observations)

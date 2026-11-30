@@ -14,6 +14,13 @@ export interface LocationApiResponse extends LocationCreateRequest {
   address: string | null;
 }
 
+export interface LocationDayDeleteResponse {
+  date: string;
+  deleted_locations: number;
+  deleted_visits: number;
+  deleted_notes: number;
+}
+
 export interface ImportedStayResponse {
   latitude: number;
   longitude: number;
@@ -129,42 +136,121 @@ export class LocationApiService {
     return result.map(parseLocationResponse);
   }
 
-  async importLocationFile(file: File, accessToken: string): Promise<LocationImportResponse> {
+  async deleteLocationDay(
+    date: string,
+  ): Promise<LocationDayDeleteResponse> {
     this.validateApiBaseUrl();
+
+    if (!isCalendarDate(date)) {
+      throw new LocationApiError(
+        'VALIDATION',
+        '삭제할 날짜를 확인해 주세요.',
+      );
+    }
+
+    const query = new URLSearchParams({
+      date,
+      confirm: 'true',
+    });
+
+    const response = await this.authenticatedRequest(
+      `${this.baseUrl}/api/locations?${query.toString()}`,
+      { method: 'DELETE' },
+    );
+
+    if (!response.ok) this.throwResponseError(response);
+
+    const result: unknown = await response.json();
+
+    if (
+      typeof result !== 'object'
+      || result === null
+      || !('date' in result)
+      || result.date !== date
+      || !('deleted_locations' in result)
+      || !Number.isSafeInteger(result.deleted_locations)
+      || Number(result.deleted_locations) < 0
+      || !('deleted_visits' in result)
+      || !Number.isSafeInteger(result.deleted_visits)
+      || Number(result.deleted_visits) < 0
+      || !('deleted_notes' in result)
+      || !Number.isSafeInteger(result.deleted_notes)
+      || Number(result.deleted_notes) < 0
+    ) {
+      throw new LocationApiError(
+        'PROTOCOL',
+        '삭제 결과를 확인하지 못했습니다. 기록을 다시 조회해 주세요.',
+      );
+    }
+
+    return {
+      date,
+      deleted_locations: Number(result.deleted_locations),
+      deleted_visits: Number(result.deleted_visits),
+      deleted_notes: Number(result.deleted_notes),
+    };
+  }
+  
+  async importLocationFile(file: File): Promise<LocationImportResponse> {
+  this.validateApiBaseUrl();
+
     if (!/\.(csv|json)$/i.test(file.name)) {
-      throw new LocationApiError('VALIDATION', 'CSV 또는 JSON 파일을 선택해 주세요.');
+      throw new LocationApiError(
+        'VALIDATION',
+        'CSV 또는 JSON 파일을 선택해 주세요.',
+      );
     }
+
     if (file.size > 10 * 1024 * 1024) {
-      throw new LocationApiError('VALIDATION', '파일은 10 MiB 이하여야 합니다.');
-    }
-    if (!accessToken.trim()) {
-      throw new LocationApiError('AUTH', 'Supabase 로그인 토큰을 입력해 주세요.');
+      throw new LocationApiError(
+        'VALIDATION',
+        '파일은 10 MiB 이하여야 합니다.',
+      );
     }
 
     const formData = new FormData();
     formData.append('file', file);
-    let response: Response;
-    try {
-      response = await fetch(`${this.baseUrl}/api/locations/import`, {
+
+    // 현재 로그인 세션의 토큰을 자동으로 전달합니다.
+    const response = await this.authenticatedRequest(
+      `${this.baseUrl}/api/locations/import`,
+      {
         method: 'POST',
-        headers: { Authorization: `Bearer ${accessToken.trim()}` },
         body: formData,
-      });
-    } catch {
-      throw new LocationApiError('NETWORK', '위치 파일을 보내지 못했습니다. 서버 연결을 확인해 주세요.');
+      },
+    );
+
+    if (response.status === 401 || response.status === 403) {
+      throw new LocationApiError(
+        'AUTHENTICATION',
+        '로그인 세션을 확인해 주세요. 다시 로그인한 후 시도하세요.',
+      );
     }
-    if (response.status === 401) throw new LocationApiError('AUTH', '로그인 토큰이 만료되었거나 유효하지 않습니다.');
-    if (response.status === 413 || response.status === 415 || response.status === 422) {
-      throw new LocationApiError('VALIDATION', await readApiDetail(response));
+
+    if (
+      response.status === 413
+      || response.status === 415
+      || response.status === 422
+    ) {
+      throw new LocationApiError(
+        'VALIDATION',
+        await readApiDetail(response),
+      );
     }
+
     if (!response.ok) this.throwResponseError(response);
 
     let result: unknown;
+
     try {
       result = await response.json();
     } catch {
-      throw new LocationApiError('PROTOCOL', '가져오기 결과를 읽지 못했습니다.');
+      throw new LocationApiError(
+        'PROTOCOL',
+        '가져오기 결과를 읽지 못했습니다.',
+      );
     }
+
     return parseImportResponse(result);
   }
 

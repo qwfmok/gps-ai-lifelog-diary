@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
-import { Link } from 'react-router';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import LocationPermissionDialog from '../../components/permission/LocationPermissionDialog';
+import LocationDayDeletePanel from '../../components/settings/LocationDayDeletePanel';
 import PermissionStatus from '../../components/permission/PermissionStatus';
 import SettingsConfirmationDialog from '../../components/settings/SettingsConfirmationDialog';
 import LocationImportPanel from '../../components/settings/LocationImportPanel';
@@ -205,6 +205,12 @@ export default function SettingsPage() {
         <div className="settings-card">
           <LocationImportPanel />
         </div>
+
+        <div className="settings-card settings-card--danger">
+          <LocationDayDeletePanel
+            onDeleted={settings.refreshLocationCount}
+          />
+        </div>
       </section>
 
       <section className="settings-section" aria-labelledby="settings-data-title">
@@ -252,7 +258,7 @@ export default function SettingsPage() {
             <li>시간과 장소를 바탕으로 하루 Timeline을 구성합니다.</li>
             <li>체류 장소와 시간을 바탕으로 하루의 흐름을 구성합니다.</li>
           </ul>
-          <p>앱 내 위치 상태 초기화는 이 앱의 임시 상태에만 적용됩니다. 서버 위치 기록과 Timeline 기억을 삭제하는 기능은 아직 제공되지 않습니다.</p>
+          <p>앱 내 위치 상태 초기화는 이 앱의 임시 상태만 지웁니다. 서버 위치 기록과 Timeline 기억은 ‘날짜별 서버 위치 기록 삭제’에서 삭제할 수 있습니다. 저장된 일기는 별도로 삭제할 수 있습니다.</p>
         </div>
       </section>
 
